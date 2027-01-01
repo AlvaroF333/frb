@@ -1,0 +1,27 @@
+source,status,table,catalog2_label
+FRB20180907D,confirmed,gold sample (Table 1),apparent non-repeater
+FRB20200220E,confirmed,gold sample (Table 1),apparent non-repeater
+FRB20211003B,confirmed,gold sample (Table 1),apparent non-repeater
+FRB20220211A,confirmed,gold sample (Table 1),apparent non-repeater
+FRB20181018B,candidate,silver sample (Table A),repeater
+FRB20200510A,candidate,silver sample (Table A),repeater
+FRB20200905B,candidate,silver sample (Table A),repeater
+FRB20210219C,candidate,silver sample (Table A),repeater
+FRB20210305A,candidate,silver sample (Table A),repeater
+FRB20181122B,candidate,silver sample (Table A),apparent non-repeater
+FRB20191030C,candidate,silver sample (Table A),apparent non-repeater
+FRB20191102B,candidate,silver sample (Table A),apparent non-repeater
+FRB20200125B,candidate,silver sample (Table A),apparent non-repeater
+FRB20201226B,candidate,silver sample (Table A),apparent non-repeater
+FRB20210313A,candidate,silver sample (Table A),apparent non-repeater
+FRB20211006B,candidate,silver sample (Table A),apparent non-repeater
+FRB20211102E,candidate,silver sample (Table A),apparent non-repeater
+FRB20230629A,candidate,silver sample (Table A),apparent non-repeater
+FRB20180909A,candidate,earlier silver sample (Table 2),apparent non-repeater
+FRB20190107B,candidate,earlier silver sample (Table 2),apparent non-repeater
+FRB20190127B,candidate,earlier silver sample (Table 2),apparent non-repeater
+FRB20190210C,candidate,earlier silver sample (Table 2),apparent non-repeater
+FRB20190328C,candidate,earlier silver sample (Table 2),apparent non-repeater
+FRB20190812A,candidate,earlier silver sample (Table 2),apparent non-repeater
+FRB20191105B,candidate,earlier silver sample (Table 2),apparent non-repeater
+FRB20200828A,candidate,earlier silver sample (Table 2),apparent non-repeater

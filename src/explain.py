@@ -118,6 +118,7 @@ def plot_global(values, X, glob, grp, path):
 
 
 def plot_cases(cases, d, X, values, base, thr_raw, path):
+    revised = set(pd.read_csv(ROOT / "data" / "external" / "repeater_status_cook2026.csv")["source"])
     fig, axes = plt.subplots(2, 2, figsize=(6.75, 4.6), sharex=True)
     for ax, (title, i) in zip(axes.ravel(), cases.items()):
         v = values[i]
@@ -130,15 +131,18 @@ def plot_cases(cases, d, X, values, base, thr_raw, path):
         ax.plot([cum], [len(o) - 0.35], marker="v", color=INK, ms=5, clip_on=False)
         ax.set_yticks(range(len(o)), [f"{NAMES[X.columns[j]]} = {fmt(X.columns[j], X.iloc[i, j])}" for j in o],
                       color=INK, fontsize=6.5)
-        ax.set_title(f"{title}\n{d.loc[i, 'source']}, score {1 / (1 + np.exp(-cum)):.3f}", fontsize=7.5)
+        src = d.loc[i, "source"]
+        ax.set_title(f"{title}\n{src}{'†' * (src in revised)}, score {1 / (1 + np.exp(-cum)):.3f}", fontsize=7.5)
         ax.grid(axis="y", visible=False)
     for ax in axes[1]:
         ax.set_xlabel("Model score (log-odds)")
     h = [plt.Rectangle((0, 0), 1, 1, color=RED), plt.Rectangle((0, 0), 1, 1, color=BLUE),
          plt.Line2D([], [], color=MUTED, lw=1.2, ls=(0, (5, 3))), plt.Line2D([], [], color=INK, marker="v", lw=0, ms=5)]
     fig.legend(h, ["raises the score", "lowers the score", "follow-up threshold", "final score"], ncol=4,
-               loc="lower center")
-    fig.tight_layout(rect=(0, 0.04, 1, 1)); fig.savefig(path, dpi=300); plt.close(fig)
+               loc="lower center", bbox_to_anchor=(0.5, 0.025))
+    fig.text(0.5, 0.012, "† Listed as a repeater in the catalog; downgraded to candidate by Cook et al. (2026).", fontsize=6.5,
+             color=MUTED, ha="center")
+    fig.tight_layout(rect=(0, 0.065, 1, 1)); fig.savefig(path, dpi=300); plt.close(fig)
 
 
 def plot_ale(curves, X, path):

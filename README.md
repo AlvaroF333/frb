@@ -21,6 +21,8 @@ src/evaluate.py       single evaluation on the test split (protocol committed be
 src/split_sensitivity.py  post-hoc check: spread of the metrics over 200 random splits
 src/explain.py        SHAP (global, per group, local cases) and ALE of the evaluated model
 src/explain_quality.py  faithfulness, stability, randomisation, confounders, SHAP-free importance
+src/stakeholder.py    from explanations to a decision: reasons, cost, external checks, priority list
+data/external/        repeater status revised after the catalog release (Cook et al. 2026)
 tests/                invariants of the pipeline (pytest)
 results/              CV tables, population flow, figures (models/ is not versioned)
 paper/                LaTeX source (ICML 2025 template) and bibliography
@@ -48,6 +50,7 @@ python -m src.evaluate --overwrite   # reproduces results/test_*.csv and the tes
 python -m src.split_sensitivity      # -> results/split_sensitivity.csv
 python -m src.explain                # -> results/xai_*.csv, figures xai_*.png
 python -m src.explain_quality        # -> results/xai_quality*.csv, xai_flagged_stability.csv
+python -m src.stakeholder            # -> results/action_*.csv, priority_list.csv
 jupyter nbconvert --to notebook --execute notebooks/01_eda.ipynb   # EDA figures in results/figures/
 ```
 
@@ -102,6 +105,36 @@ means a nearby source, whose repeats are easier to detect.
 
 The criteria in `configs/config.yaml` were written before the quality evaluation was run, but they were committed
 together with its results.
+
+## From explanations to a decision
+
+Proposed policy for the committee, to be tested before it is adopted:
+
+1. Rank every new one-off source in the weeks after its first burst and follow up the top 10 %.
+2. Use the reason: sources flagged because the burst looks repeater-like go first; sources flagged mainly because
+   they are near (low DM) are reviewed by a person.
+3. Spend at most about 10 h per source, in short visits spread over months, and then move on.
+4. Keep about 20 % of the time for randomly chosen sources, to measure what the model misses.
+5. Do not tune the receiver to the peak frequency of the first burst.
+
+| Evidence (hours of CHIME exposure) | Cross-validation | Test |
+| --- | --- | --- |
+| Hours per repeater found, model vs random choice | 76 vs 559 | 173 vs 910 (wide intervals) |
+| Flagged sources that repeat: spectrum / time profile / distance as main reason | 19 / 13 / 3 % | 5 of 38 / 0 of 6 / 2 of 8 |
+| Recall for repeaters seen again within 10 h / later | 0.74 / 0.29 | 0.50 / 0.40 |
+
+- A flag is worth 16 % at the first burst and 4 % after 10 h without a repeat; a source picked at random is worth 3 %.
+- The peak frequency of the first burst does not predict that of the later ones (Spearman 0.12, p = 0.30).
+- Label-free check: 4 pairs of one-off sources that share position and DM include a flagged source; 0.6 are expected
+  by chance (p = 0.001). They can be checked with archival data, at no telescope cost.
+- Against: none of the 4 sources confirmed as repeaters after the catalog was released is flagged, and replacing the
+  distance-driven sources does not improve recall significantly (0.56 vs 0.58, p = 0.57).
+
+**Labels.** Cook et al. (2026) revised the catalog: 5 of our 81 repeaters are now only candidates (3 in test) and 4
+apparent non-repeaters are confirmed repeaters (all in train). The main results keep the catalog labels. Without the
+sources under revision, LightGBM finds 6 of 13 test repeaters in the top 10 % and its PR-AUC falls from 0.18 to 0.11
+(logistic regression: 0.19 to 0.14); in cross-validation it does not change (0.28). In addition, 8 bursts without a
+repeater name match a known repeater in position and DM; one of them is in the training split.
 
 ## Use of AI tools
 

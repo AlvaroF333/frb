@@ -1,0 +1,36 @@
+measure,split,value,lo,hi,p,n
+flagged for distance: share that repeats,cv,0.03361344537815126,,,,
+flagged for distance: share expected from their score,cv,0.11873321045292781,,,,
+flagged for distance: difference,cv,-0.08511976507477656,-0.1338936048452195,-0.026734151751892726,,
+recall with the same budget: score only,cv,0.56,,,,
+recall with the same budget: distance-driven sources replaced,cv,0.5815384615384616,,,0.5648312294009019,
+"hours until the second burst, quantile 0.25",all,1.596853906254841,,,,76.0
+"hours until the second burst, quantile 0.5",all,7.485606580092402,,,,76.0
+"hours until the second burst, quantile 0.75",all,23.212092029732055,,,,76.0
+repeaters seen again within 10 h,all,0.5555555555555556,,,,81.0
+"days until the second burst, median",all,105.70877078566264,,,,76.0
+"recall, second burst within 10 h",cv,0.7384615384615386,,,,39.0
+"recall, second burst after 10 h or not seen",cv,0.2923076923076923,,,,26.0
+"recall, second burst within 10 h",test,0.5,,,,6.0
+"recall, second burst after 10 h or not seen",test,0.4,,,,10.0
+"recall, quick minus slow",cv,0.4461538461538463,,,0.0001025594883464149,
+"share that repeats within 10 h, model choice",cv,0.13090909090909092,0.08809815779614992,0.17454485088528277,,
+"hours per repeater, model choice",cv,76.38888888888889,57.29186480884712,113.50975151079744,,
+"share that repeats within 10 h, random choice",cv,0.017881705639614855,0.012379642365887207,0.02384227418615314,,
+"hours per repeater, random choice",cv,559.2307692307693,419.4230769230769,807.7777777777778,,
+"share that repeats within 10 h, model choice",test,0.057692307692307696,0.0,0.1346153846153846,,
+"hours per repeater, model choice",test,173.33333333333331,74.28571428571429,inf,,
+"share that repeats within 10 h, random choice",test,0.01098901098901099,0.003663003663003663,0.020146520146520148,,
+"hours per repeater, random choice",test,909.9999999999999,496.3636363636363,2730.0,,
+sources per arm to confirm model vs random (80 % power),cv,64.0,,,,
+sources per arm to confirm model vs random (80 % power),test,185.0,,,,
+peak_freq: first burst vs median of the later ones (Spearman),all,0.1192795379450358,,,0.30475458937270183,76.0
+bandwidth: first burst vs median of the later ones (Spearman),all,0.5968651017961607,,,1.2670143429946871e-08,76.0
+pairs of one-offs within 0.3 deg and 2 pc/cc,all,5.0,,,0.000999000999000999,
+"pairs of one-offs within 0.3 deg and 2 pc/cc, expected by chance",all,0.667,,,,
+pairs with a flagged source within 0.3 deg and 2 pc/cc,all,3.0,,,0.000999000999000999,
+"pairs with a flagged source within 0.3 deg and 2 pc/cc, expected by chance",all,0.143,,,,
+pairs of one-offs within 0.5 deg and 3 pc/cc,all,8.0,,,0.000999000999000999,
+"pairs of one-offs within 0.5 deg and 3 pc/cc, expected by chance",all,2.972,,,,
+pairs with a flagged source within 0.5 deg and 3 pc/cc,all,4.0,,,0.000999000999000999,
+"pairs with a flagged source within 0.5 deg and 3 pc/cc, expected by chance",all,0.609,,,,

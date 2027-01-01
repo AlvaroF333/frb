@@ -54,3 +54,10 @@ xai:
     stability_top_group: 0.8       # mean share of retrained models that agree on a source's main group
     randomised_median_rho: 0.3     # same correlation against models trained on shuffled labels: must stay below
     confounder_abs_rho: 0.2        # |Spearman| between score and each confounder among non-repeaters: must stay below
+# From predictions and explanations to the committee's decision (src/stakeholder.py)
+action:
+  min_stays: 0.8          # tier 1 needs the source to stay in the top list in >= 80 % of the refits
+  n_refit_cv: 30          # bootstrap refits per CV fold, to assign tiers out-of-fold
+  hours_per_source: 10    # hours of CHIME-like exposure offered to each source in the cost estimate
+  same_source: [0.5, 5]   # max separation [deg] and DM difference [pc/cc] to match a burst with a known repeater
+  twins: [[0.3, 2], [0.5, 3]]   # the same, for pairs of one-off sources (strict and wide criterion)

@@ -9,3 +9,10 @@ Source: Second CHIME/FRB Catalog (CHIME/FRB Collaboration, 2026), https://www.ch
 
 Cleaning rules (from the catalog paper): drop rows with `excluded_flag == 1`, drop citizen-science events,
 treat far-sidelobe localisations as unreliable.
+
+## External table
+
+`external/repeater_status_cook2026.csv`: sources whose status was revised after the catalog release, transcribed from
+Cook et al. (2026), "Discovery of 30 Repeating Fast Radio Burst Sources and Uniform Population Statistics of 80 Repeating
+Sources from CHIME/FRB" (https://arxiv.org/abs/2605.08410). Only the sources whose status differs from `repeater_name`
+in the catalog are listed. Used as a sensitivity analysis and external check, never for training the main model.
