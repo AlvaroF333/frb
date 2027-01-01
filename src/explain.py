@@ -34,7 +34,7 @@ UNITS = {"bandwidth": (1, "MHz"), "peak_freq": (1, "MHz"), "width_fitb": (1e3, "
 plt.rcParams.update({"font.size": 8, "axes.edgecolor": AXIS, "axes.labelcolor": MUTED, "xtick.color": MUTED,
                      "ytick.color": MUTED, "text.color": INK, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
-                     "legend.frameon": False, "pdf.fonttype": 42, "legend.fontsize": 7, "axes.titlesize": 8.5, "axes.titlelocation": "left"})
+                     "legend.frameon": False, "legend.fontsize": 7, "axes.titlesize": 8.5, "axes.titlelocation": "left"})
 
 
 def tree_shap(model, X):
@@ -132,7 +132,7 @@ def plot_cases(cases, d, X, values, base, thr_raw, path):
         ax.set_yticks(range(len(o)), [f"{NAMES[X.columns[j]]} = {fmt(X.columns[j], X.iloc[i, j])}" for j in o],
                       color=INK, fontsize=6.5)
         src = d.loc[i, "source"]
-        ax.set_title(f"{title}\n{src}{'†' * (src in revised)}, score {1 / (1 + np.exp(-cum)):.3f}", fontsize=7.5)
+        ax.set_title(f"{title}\n{src}{'†' * (src in revised)}, score {1 / (1 + np.exp(-cum)):.3f}", fontsize=7)
         ax.grid(axis="y", visible=False)
     for ax in axes[1]:
         ax.set_xlabel("Model score (log-odds)")

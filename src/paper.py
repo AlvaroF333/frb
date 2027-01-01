@@ -130,7 +130,7 @@ def fig_cases(path, n_top=5):
         ax.plot([x], [len(rows) - 0.3], marker="v", color=INK, ms=4.5, clip_on=False)
         ax.set_yticks(range(len(rows)), [t for t, _ in rows], color=INK, fontsize=6.3)
         src = d.loc[i, "source"]
-        ax.set_title(f"({tag}) {title}: {src.replace('FRB', 'FRB ')}{'†' * (src in revised)} ({score[i]:.3f})", fontsize=6.8, x=-0.52, ha="left")
+        ax.set_title(f"({tag}) {title}: {src.replace('FRB', 'FRB ')}{'†' * (src in revised)} ({score[i]:.3f})", fontsize=6.3, x=-0.52, ha="left")
         ax.grid(axis="y", visible=False); ax.tick_params(axis="x", labelsize=6.5)
     for ax in axes[1]:
         ax.set_xlabel("Model score (log-odds)", fontsize=7)

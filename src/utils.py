@@ -2,10 +2,14 @@
 import random
 from pathlib import Path
 
+import matplotlib
 import numpy as np
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+# DejaVu Sans ships with matplotlib, so the figures look the same on every machine. It is a TrueType font:
+# matplotlib embeds OpenType ones (e.g. Inter) with the wrong type and some PDF viewers cannot show their text.
+matplotlib.rcParams.update({"font.family": ["sans-serif"], "font.sans-serif": ["DejaVu Sans"], "pdf.fonttype": 42})
 
 
 def load_config(path: str = "configs/config.yaml") -> dict:

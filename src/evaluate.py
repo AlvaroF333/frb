@@ -165,7 +165,7 @@ def plot_budget(y, scores, path):
 def plot_confusion(row, path):
     cm = np.array([[row.tn, row.fp], [row.fn, row.tp]]).astype(int)
     share = cm / cm.sum(axis=1, keepdims=True)
-    fig, ax = plt.subplots(figsize=(3.4, 3))
+    fig, ax = plt.subplots(figsize=(4, 3.1))
     ax.imshow(share, cmap="Blues", vmin=0, vmax=1)
     for i in range(2):
         for j in range(2):
