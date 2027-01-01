@@ -1,0 +1,13 @@
+{
+  "majority": {},
+  "rule_bandwidth": {},
+  "logistic": {
+    "C": 0.01
+  },
+  "lgbm": {
+    "num_leaves": 4,
+    "min_child_samples": 10,
+    "n_estimators": 200,
+    "scale_pos_weight": 1.0
+  }
+}
