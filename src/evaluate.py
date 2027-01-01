@@ -113,6 +113,10 @@ def summarise(y, scores, thr, boot):
             row[f"{c}_lo"], row[f"{c}_hi"] = np.percentile(bm[c], [2.5, 97.5])
         if m == "majority":      # the same score for every source: a threshold cannot select anything
             row.update({k: np.nan for k in row if "_thr" in k or k in ("flagged_share", "tp", "fp", "fn", "tn")})
+            # ... and its top-K is a random draw, so report the expected value instead of one arbitrary draw
+            row.update({k: np.nan for k in row if k.startswith("recall_at_10pct_")})
+            row.update({f"recall_at_{int(k * 100)}pct": k for k in TOP_K})
+            row.update({f"precision_at_{int(k * 100)}pct": float(y.mean()) for k in TOP_K})
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -159,7 +163,7 @@ def plot_budget(y, scores, path):
 
 
 def plot_confusion(row, path):
-    cm = np.array([[row.tn, row.fp], [row.fn, row.tp]])
+    cm = np.array([[row.tn, row.fp], [row.fn, row.tp]]).astype(int)
     share = cm / cm.sum(axis=1, keepdims=True)
     fig, ax = plt.subplots(figsize=(3.4, 3))
     ax.imshow(share, cmap="Blues", vmin=0, vmax=1)

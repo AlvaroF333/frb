@@ -1,0 +1,7 @@
+comparison,metric,mean_diff,ci_lo,ci_hi,share_of_resamples_above_0
+lgbm - logistic,pr_auc,-0.002815505386959645,-0.13506000444074676,0.1266181950992764,0.505
+lgbm - logistic,recall_at_10pct,0.03896875,-0.0625,0.25,0.3785
+lgbm - rule_bandwidth,pr_auc,0.14851329539573307,0.02548402315353456,0.31270770406407167,1.0
+lgbm - rule_bandwidth,recall_at_10pct,0.26184375,0.0625,0.5,0.9865
+logistic - rule_bandwidth,pr_auc,0.15132880078269273,0.017458178860399184,0.3248099285670922,0.9995
+logistic - rule_bandwidth,recall_at_10pct,0.222875,0.0,0.4375,0.9555
