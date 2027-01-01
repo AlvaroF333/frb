@@ -1,0 +1,55 @@
+replacement,order,removed,abs_change
+random sources,shap,1,0.7681807243236384
+random sources,shap,2,0.8349027642989544
+random sources,shap,3,0.9080812034888989
+random sources,shap,4,0.9369258346346035
+random sources,shap,5,0.9558710882847392
+random sources,shap,6,0.9673533886722534
+random sources,shap,7,0.9613693042875208
+random sources,shap,8,0.9527154608523434
+random sources,shap,9,0.9737806253045299
+random sources,random,1,0.22692092511592796
+random sources,random,2,0.36944456593501046
+random sources,random,3,0.47879344908815885
+random sources,random,4,0.5697648114816022
+random sources,random,5,0.6412044756267797
+random sources,random,6,0.7158622168475129
+random sources,random,7,0.7867905438368548
+random sources,random,8,0.8481521103181057
+random sources,random,9,0.9043937507130815
+random sources,reverse,1,0.009648074681810247
+random sources,reverse,2,0.05425021756270258
+random sources,reverse,3,0.09381121508719638
+random sources,reverse,4,0.13040896976369099
+random sources,reverse,5,0.1695463957973087
+random sources,reverse,6,0.223195521449306
+random sources,reverse,7,0.33420971845539754
+random sources,reverse,8,0.48189415369195177
+random sources,reverse,9,0.6498960835367785
+similar,shap,1,0.5739746953694647
+similar,shap,2,0.6299383254746345
+similar,shap,3,0.6708835752855872
+similar,shap,4,0.7044495411517355
+similar,shap,5,0.7546101057421902
+similar,shap,6,0.8087254999179708
+similar,shap,7,0.8308729139948726
+similar,shap,8,0.8848557344086702
+similar,shap,9,0.9610804504593539
+similar,random,1,0.14999403685964344
+similar,random,2,0.26401168138099346
+similar,random,3,0.3592208046753056
+similar,random,4,0.4433683649762137
+similar,random,5,0.5192190993772682
+similar,random,6,0.5984535887407353
+similar,random,7,0.6818621799648386
+similar,random,8,0.7708561632574236
+similar,random,9,0.8733049839982328
+similar,reverse,1,0.009869986182395695
+similar,reverse,2,0.04575951991626483
+similar,reverse,3,0.08525954538253236
+similar,reverse,4,0.1252043856545278
+similar,reverse,5,0.1659305755450507
+similar,reverse,6,0.23860185482035798
+similar,reverse,7,0.2922592375842633
+similar,reverse,8,0.4395240526840926
+similar,reverse,9,0.610677054760571

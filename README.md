@@ -19,7 +19,8 @@ src/models.py         baselines (majority, bandwidth rule, logistic regression) 
 src/train.py          repeated stratified CV on the train split, paired model comparison
 src/evaluate.py       single evaluation on the test split (protocol committed before running it)
 src/split_sensitivity.py  post-hoc check: spread of the metrics over 200 random splits
-src/explain.py        SHAP, ALE and explanation-quality evaluation (to do)
+src/explain.py        SHAP (global, per group, local cases) and ALE of the evaluated model
+src/explain_quality.py  faithfulness, stability, randomisation, confounders, SHAP-free importance
 tests/                invariants of the pipeline (pytest)
 results/              CV tables, population flow, figures (models/ is not versioned)
 paper/                LaTeX source (ICML 2025 template) and bibliography
@@ -45,6 +46,8 @@ python -m src.train       # -> results/cv_results.csv, cv_folds.csv, cv_comparis
 python -m src.evaluate --dry-run     # debugging on train out-of-fold scores, writes nothing
 python -m src.evaluate --overwrite   # reproduces results/test_*.csv and the test figures
 python -m src.split_sensitivity      # -> results/split_sensitivity.csv
+python -m src.explain                # -> results/xai_*.csv, figures xai_*.png
+python -m src.explain_quality        # -> results/xai_quality*.csv, xai_flagged_stability.csv
 jupyter nbconvert --to notebook --execute notebooks/01_eda.ipynb   # EDA figures in results/figures/
 ```
 
@@ -72,6 +75,33 @@ Train/test: 2,181 / 546 sources (65 / 16 repeaters), stratified, at source level
 
 The protocol was committed in `5556580`, before the test split was used. Afterwards only the reporting of the
 majority baseline and number formatting in a figure were changed; all other numbers are identical.
+
+## Explanations of LightGBM (test sources)
+
+SHAP (exact TreeSHAP, log-odds) gives 36 % of the attribution to the spectrum, 35 % to the DM excess (a distance
+proxy), 23 % to the time profile and 6 % to brightness. ALE: the score falls with DM excess and with long
+scattering, and rises for curved spectra and wider bursts. These describe the model, not causes: a low DM also
+means a nearby source, whose repeats are easier to detect.
+
+| Check | Result | Criterion | Met |
+| --- | --- | --- | --- |
+| Faithfulness: extra score change vs random deletion (log-odds) | 0.24 [0.22, 0.26] | CI above 0 | yes |
+| Stability: median local rank correlation over 100 bootstrap refits | 0.83 | at least 0.7 | yes |
+| Stability: same main reason (group and sign) | 0.68 (flagged sources 0.75) | at least 0.8 | **no** |
+| Randomisation: same correlation with shuffled labels | -0.01 | at most 0.3 | yes |
+| Confounders: score vs exposure, declination, date in non-repeaters | 0.03 at most | at most 0.2 | yes |
+
+- The main reason is stable (0.93) when it weighs at least 1.5 times the second one, and not otherwise (0.60).
+  This cut was found after seeing the results, so it is a hypothesis.
+- On average 72 % of the flagged sources stay in the top list after a refit (`results/xai_flagged_stability.csv`).
+- Permutation and drop-and-refit importance confirm the spectrum (p = 0.001 and 0.03), not the weight that SHAP
+  gives to DM (p = 0.01 and 0.36).
+- Explaining the model uncovered that 83 % of the split gain of `bc_width` separates floating-point rounding
+  noise. Rounding the feature leaves CV performance unchanged (PR-AUC 0.279 vs 0.280, p = 0.86), so the evaluated
+  model was kept as tested; a future version should round it.
+
+The criteria in `configs/config.yaml` were written before the quality evaluation was run, but they were committed
+together with its results.
 
 ## Use of AI tools
 

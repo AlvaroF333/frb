@@ -38,3 +38,19 @@ confounders:
   - exp_up             # exposure [h]: more exposure -> more chances to see a repeat
   - dec                # declination: exposure depends strongly on it
   - mjd_400            # detection date: earlier sources had more time to repeat
+# Explanations (src/explain.py, src/explain_quality.py)
+xai:
+  # Correlated features share credit, so attributions are also reported summed per group.
+  groups:
+    spectrum: [bandwidth, peak_freq, sp_idx, sp_run]
+    time profile: [width_fitb, bc_width, scat_time, n_components]
+    distance (DM): [dm_exc_ne2001]
+    brightness: [bonsai_snr]
+  n_retrain: 100          # bootstrap retrains (stability) and label shuffles (randomisation)
+  # Acceptance criteria, written before the quality evaluation was run
+  criteria:
+    faithfulness_gain_ci_lo: 0.0   # SHAP-order minus random-order change, lower 95 % bound must exceed this
+    stability_median_rho: 0.7      # median Spearman between local SHAP vectors of retrained models
+    stability_top_group: 0.8       # mean share of retrained models that agree on a source's main group
+    randomised_median_rho: 0.3     # same correlation against models trained on shuffled labels: must stay below
+    confounder_abs_rho: 0.2        # |Spearman| between score and each confounder among non-repeaters: must stay below

@@ -1,0 +1,37 @@
+check,measure,value,lo,hi,p,criterion,passed
+faithfulness,"extra score change vs random order, random sources, all test sources",0.3019837272427164,0.27670142161822986,0.3282422724221584,,CI above 0.0,True
+faithfulness,"ratio SHAP / random order, random sources, all test sources",1.4904698133251335,,,,,
+faithfulness,"extra score change vs random order, random sources, flagged sources",0.756102082549538,0.6807767883109875,0.834991116100301,,CI above 0.0,True
+faithfulness,"ratio SHAP / random order, random sources, flagged sources",1.5373019458656199,,,,,
+faithfulness,"extra score change vs random order, similar, all test sources",0.23989999317486946,0.217875852183979,0.26218990213327603,,CI above 0.0,True
+faithfulness,"ratio SHAP / random order, similar, all test sources",1.463297245473898,,,,,
+faithfulness,"extra score change vs random order, similar, flagged sources",0.5696398493139937,0.491099452503619,0.6495856634488555,,CI above 0.0,True
+faithfulness,"ratio SHAP / random order, similar, flagged sources",1.5129222400056224,,,,,
+stability,"median local rank correlation, all test sources",0.8253939393939392,0.5973333333333335,0.925060606060606,,>= 0.7,True
+stability,"same main group and sign, all test sources",0.6774725274725275,0.6604386446886448,0.6946891025641025,,>= 0.8,False
+stability,"same main single feature, all test sources",0.6282967032967033,0.6087724358974359,0.6480233516483517,,,
+randomisation,"median local rank correlation, all test sources",-0.007696969696969701,-0.06998484848484847,0.06671212121212122,,<= 0.3,True
+randomisation,"same main group and sign, all test sources",0.14521978021978021,0.13904716117216118,0.1514835164835165,,,
+stability,"median local rank correlation, flagged sources",0.8358181818181818,0.664930303030303,0.9204848484848482,,>= 0.7,True
+stability,"same main group and sign, flagged sources",0.7509615384615385,0.6948028846153845,0.8073076923076923,,>= 0.8,False
+stability,"same main single feature, flagged sources",0.5686538461538462,0.5221153846153846,0.6171201923076924,,,
+randomisation,"median local rank correlation, flagged sources",-0.018484848484848486,-0.07383939393939393,0.05299393939393943,,<= 0.3,True
+randomisation,"same main group and sign, flagged sources",0.1848076923076923,0.16980769230769235,0.19999999999999998,,,
+stability,"post hoc: same main group and sign, 24 flagged sources with main/second >= 1.5",0.9304166666666667,0.9058229166666666,0.9525,,,
+stability,"post hoc: same main group and sign, 28 flagged sources with main/second < 1.5",0.5971428571428572,0.5367767857142857,0.6560803571428573,,,
+stability,global importance rank correlation,0.8666666666666665,0.6299999999999999,0.9699999999999999,,,
+randomisation,global importance rank correlation,0.28484848484848485,-0.1890909090909091,0.8142424242424234,,,
+stability,flagged sources that stay in the top list after refitting,0.7236538461538462,0.6052884615384615,0.8461538461538461,,,
+confounders,"score vs exposure, non-repeaters (rho)",-0.010795269439093183,,,,|rho| <= 0.2,True
+confounders,"score vs exposure, 81 repeaters (rho)",-0.35261969286359535,,,0.0012438623451246217,,
+confounders,"score vs declination, non-repeaters (rho)",-0.025270427709044627,,,,|rho| <= 0.2,True
+confounders,"score vs declination, 81 repeaters (rho)",-0.3287262872628726,,,0.0027328085643436905,,
+confounders,"score vs detection date, non-repeaters (rho)",0.009147147536655978,,,,|rho| <= 0.2,True
+confounders,"score vs detection date, 81 repeaters (rho)",-0.05223577235772358,,,0.6432702375716153,,
+confounders,CV PR-AUC without confounders,0.27916707677503916,,,,,
+confounders,CV PR-AUC if the model could use them,0.30830161650753946,,,0.2514086924555562,,
+confounders,SHAP share of exposure if the model could use it,0.03805629649905553,,,,,
+confounders,SHAP share of declination if the model could use it,0.025373166722904905,,,,,
+confounders,SHAP share of detection date if the model could use it,0.07822796078743932,,,,,
+numerical noise,share of the boxcar width split gain that separates rounding noise,0.8350401348502903,,,,,
+numerical noise,CV PR-AUC with boxcar width rounded to 1 microsecond,0.2801796008776015,,,0.8590337195704288,,
