@@ -18,7 +18,7 @@ from scipy.stats import spearmanr
 from sklearn.base import clone
 
 from src.evaluate import load_split
-from src.utils import ROOT, load_config, set_seed
+from src.utils import ROOT, load_config, save_figure, set_seed
 
 matplotlib.use("Agg")
 
@@ -34,7 +34,7 @@ UNITS = {"bandwidth": (1, "MHz"), "peak_freq": (1, "MHz"), "width_fitb": (1e3, "
 plt.rcParams.update({"font.size": 8, "axes.edgecolor": AXIS, "axes.labelcolor": MUTED, "xtick.color": MUTED,
                      "ytick.color": MUTED, "text.color": INK, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
-                     "legend.frameon": False, "legend.fontsize": 7, "axes.titlesize": 8.5, "axes.titlelocation": "left"})
+                     "legend.frameon": False, "pdf.fonttype": 42, "legend.fontsize": 7, "axes.titlesize": 8.5, "axes.titlelocation": "left"})
 
 
 def tree_shap(model, X):
@@ -114,7 +114,7 @@ def plot_global(values, X, glob, grp, path):
     b.set_yticks(range(len(g)), [x[0].upper() + x[1:] for x in g["group"]], color=INK)
     b.set(xlabel="Share of total attribution (%)", title="Importance by group", xlim=(0, 100 * g["share"].max() * 1.2))
     b.grid(axis="y", visible=False)
-    fig.tight_layout(); fig.savefig(path, dpi=300); plt.close(fig)
+    fig.tight_layout(); save_figure(fig, path); plt.close(fig)
 
 
 def plot_cases(cases, d, X, values, base, thr_raw, path):
@@ -166,7 +166,7 @@ def plot_ale(curves, X, path):
         ax.minorticks_off()
         ax.set_xlabel(f"{NAMES[f]}{f' ({u})' if u else ''}")
     axes[0].set_ylabel("ALE (log-odds)")
-    fig.tight_layout(); fig.savefig(path, dpi=300); plt.close(fig)
+    fig.tight_layout(); save_figure(fig, path); plt.close(fig)
 
 
 # ---------------------------------------------------------------- main

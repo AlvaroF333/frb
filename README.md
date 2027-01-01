@@ -22,10 +22,12 @@ src/split_sensitivity.py  post-hoc check: spread of the metrics over 200 random 
 src/explain.py        SHAP (global, per group, local cases) and ALE of the evaluated model
 src/explain_quality.py  faithfulness, stability, randomisation, confounders, SHAP-free importance
 src/stakeholder.py    from explanations to a decision: reasons, cost, external checks, priority list
+src/robustness.py     post-hoc checks: burst vs source split, older vs newer half, other simple rules, subgroups
+src/paper.py          figures of the paper and the numbers that no other script writes
 data/external/        repeater status revised after the catalog release (Cook et al. 2026)
-tests/                invariants of the pipeline (pytest)
-results/              CV tables, population flow, figures (models/ is not versioned)
-paper/                LaTeX source (ICML 2025 template) and bibliography
+tests/                invariants of the pipeline, and a check that the numbers in the paper match results/ (pytest)
+results/              tables and figures written by the scripts (models/ is not versioned)
+paper/                LaTeX source (ICML 2025 template), bibliography and figures
 ```
 
 ## Setup
@@ -51,10 +53,23 @@ python -m src.split_sensitivity      # -> results/split_sensitivity.csv
 python -m src.explain                # -> results/xai_*.csv, figures xai_*.png
 python -m src.explain_quality        # -> results/xai_quality*.csv, xai_flagged_stability.csv
 python -m src.stakeholder            # -> results/action_*.csv, priority_list.csv
+python -m src.robustness             # -> results/robustness.csv, subgroups.csv
+python -m src.paper                  # -> paper/figures/*.pdf, results/paper_numbers.csv (run it last)
 jupyter nbconvert --to notebook --execute notebooks/01_eda.ipynb   # EDA figures in results/figures/
+pytest -q tests/test_paper.py        # every number quoted in paper/main.tex against results/
 ```
 
-All randomness is controlled by `seed` in `configs/config.yaml`; re-running gives identical files.
+All randomness is controlled by `seed` in `configs/config.yaml`; re-running gives identical files. The whole pipeline
+takes a few minutes on a laptop.
+
+### Paper
+
+`paper/main.tex` needs the official ICML 2025 style files. Put `icml2025.sty` and `icml2025.bst` (from
+[icml2025.zip](https://media.icml.cc/Conferences/ICML2025/Styles/icml2025.zip)) in `paper/` and run:
+
+```bash
+cd paper && latexmk -pdf main.tex
+```
 
 ## Modelling table
 
@@ -99,7 +114,7 @@ means a nearby source, whose repeats are easier to detect.
 - On average 72 % of the flagged sources stay in the top list after a refit (`results/xai_flagged_stability.csv`).
 - Permutation and drop-and-refit importance confirm the spectrum (p = 0.001 and 0.03), not the weight that SHAP
   gives to DM (p = 0.01 and 0.36).
-- Explaining the model uncovered that 83 % of the split gain of `bc_width` separates floating-point rounding
+- Explaining the model uncovered that 84 % of the split gain of `bc_width` separates floating-point rounding
   noise. Rounding the feature leaves CV performance unchanged (PR-AUC 0.279 vs 0.280, p = 0.86), so the evaluated
   model was kept as tested; a future version should round it.
 
@@ -123,12 +138,13 @@ Proposed policy for the committee, to be tested before it is adopted:
 | Flagged sources that repeat: spectrum / time profile / distance as main reason | 19 / 13 / 3 % | 5 of 38 / 0 of 6 / 2 of 8 |
 | Recall for repeaters seen again within 10 h / later | 0.74 / 0.29 | 0.50 / 0.40 |
 
-- A flag is worth 16 % at the first burst and 4 % after 10 h without a repeat; a source picked at random is worth 3 %.
+- 17 % of the flagged sources are repeaters at the first burst; after 10 h without a repeat only 4 % are. For a source
+  picked at random these shares are 3 % and 1 %.
 - The peak frequency of the first burst does not predict that of the later ones (Spearman 0.12, p = 0.30).
 - Label-free check: 4 pairs of one-off sources that share position and DM include a flagged source; 0.6 are expected
   by chance (p = 0.001). They can be checked with archival data, at no telescope cost.
 - Against: none of the 4 sources confirmed as repeaters after the catalog was released is flagged, and replacing the
-  distance-driven sources does not improve recall significantly (0.56 vs 0.58, p = 0.57).
+  distance-driven sources does not improve recall significantly (0.56 vs 0.58, p = 0.56).
 
 **Labels.** Cook et al. (2026) revised the catalog: 5 of our 81 repeaters are now only candidates (3 in test) and 4
 apparent non-repeaters are confirmed repeaters (all in train). The main results keep the catalog labels. Without the
@@ -136,7 +152,20 @@ sources under revision, LightGBM finds 6 of 13 test repeaters in the top 10 % an
 (logistic regression: 0.19 to 0.14); in cross-validation it does not change (0.28). In addition, 8 bursts without a
 repeater name match a known repeater in position and DM; one of them is in the training split.
 
+## Later checks (`src/robustness.py`, after the test, on the train split; nothing was changed because of them)
+
+- **Unit of analysis.** With one row per burst, splitting bursts at random gives a CV PR-AUC of 0.92; keeping all bursts
+  of a source together gives 0.80. 99 % of the validation bursts from repeaters came from a source already seen in
+  training. This is why the table has one row per source.
+- **Time.** Trained on the older half of the sources and scored on the newer half: ROC-AUC 0.85 and 12 of 22 repeaters in
+  the top 10 %, close to random halves (0.84 and 13). PR-AUC is lower (0.13 vs 0.19) but inside their 95 % range.
+- **A stronger simple rule.** Spectral running alone (PR-AUC 0.14, recall 0.45) is better than the bandwidth rule that we
+  had fixed from the literature. LightGBM beats it in PR-AUC (p = 0.02), not significantly in recall (p = 0.18).
+- **Subgroups.** Recall with the 10 % budget is lower for broadband, distant and long-exposure repeaters
+  (`results/subgroups.csv`).
+
 ## Use of AI tools
 
-Generative AI (Claude) was used to support code scaffolding, methodological review and drafting.
-All analyses, results and conclusions were checked by the team, who are responsible for them.
+Claude (Anthropic), a generative AI assistant, was used in every stage of this project. Under the direction of the
+authors it proposed the analysis plan, searched the literature, wrote most of the code, ran the experiments and drafted
+the paper and its figures. The authors reviewed the decisions, the results and the text, and are responsible for them.

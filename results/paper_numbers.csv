@@ -1,0 +1,34 @@
+name,value
+rows in the catalog,5045.0
+bursts,4539.0
+sources,3641.0
+catalog columns,60.0
+repeater bursts,981.0
+repeaters with a second clean burst,76.0
+share of them that repeats within a year,0.8421052631578947
+LightGBM PR-AUC on its own training data,0.6068397476958662
+test repeaters < 200 MHz,6.0
+test repeaters < 200 MHz flagged,5.0
+test repeaters >= 200 MHz,10.0
+test repeaters >= 200 MHz flagged,2.0
+train repeaters >= 200 MHz,20.0
+"Fisher p, wide-band share test vs train",0.023711140294718783
+share of 200 splits with a ROC-AUC as low as ours,0.02
+share of 200 splits with a PR-AUC as low as ours,0.205
+share of 200 splits where LightGBM beats logistic (PR-AUC),0.7
+"train sources, no significant scattering",1210.0
+"train repeaters, no significant scattering",45.0
+"train sources, scattering > 14 ms",439.0
+"train repeaters, scattering > 14 ms",3.0
+"train sources, scattering 4-12 ms",255.0
+"train repeaters, scattering 4-12 ms",12.0
+in-scope sources per year,641.4865119660036
+median exposure per day (h),0.06330348151390959
+unnamed bursts that match a known repeater,8.0
+of them in the training split,1.0
+sources in the priority list,3135.0
+flagged sources in the list,314.0
+flagged with less than 10 h of exposure since the first burst,30.0
+of them in tier 1,12.0
+of them in tier 2,15.0
+of them in tier 3,3.0

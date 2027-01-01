@@ -30,7 +30,7 @@ from src import data as D
 from src.evaluate import BUDGET, load_split
 from src.explain import BLUE, INK, MUTED, ORANGE, bootstrap_models, group_shap, tree_shap
 from src.train import corrected_ttest, cv_folds, recall_at_k
-from src.utils import ROOT, load_config, set_seed
+from src.utils import ROOT, load_config, save_figure, set_seed
 
 matplotlib.use("Agg")
 EXTERNAL = ROOT / "data" / "external" / "repeater_status_cook2026.csv"
@@ -177,6 +177,17 @@ def coincidences(pool, flagged, max_sep, max_ddm, seed, n_shift=1000):
     return (i, j, sep), obs, sky.mean(0), p
 
 
+def match_known_repeaters(pool, raw, cfg):
+    """Known repeater that matches each one-off source in position and DM ("" if none): bursts that carry no
+    repeater name in the catalog but probably come from a known repeater."""
+    rep = raw[raw["repeater_name"].notna() & (raw["sub_num"] == 0)]
+    rep = rep.assign(dm_fitb=rep["dm_fitb"].fillna(rep["bonsai_dm"])).groupby("repeater_name")[["ra", "dec", "dm_fitb"]].median()
+    i, j, _ = close_pairs(coordinates(pool), tuple(rep[c].to_numpy() for c in rep), *cfg["action"]["same_source"])
+    name = np.full(len(pool), "", dtype=object)
+    name[i] = rep.index.to_numpy()[j]
+    return name
+
+
 # ---------------------------------------------------------------- 6. priority list
 def score_pool(cfg, model, d_tr, X_tr, y_tr, folds):
     """Score, main reason and stability of every one-off source of the catalog, recent ones included."""
@@ -224,12 +235,7 @@ def score_pool(cfg, model, d_tr, X_tr, y_tr, folds):
     pool["hours_since_first_burst"] = (end - pool["mjd_400"]) * hours_per_day(pool, end)
     pool["scored_by"] = np.where(in_train, "out-of-fold", "evaluated model")
 
-    # bursts that match a known repeater in position and DM but carry no repeater name in the catalog
-    rep = raw[raw["repeater_name"].notna() & (raw["sub_num"] == 0)]
-    rep = rep.assign(dm_fitb=rep["dm_fitb"].fillna(rep["bonsai_dm"])).groupby("repeater_name")[["ra", "dec", "dm_fitb"]].median()
-    i, j, _ = close_pairs(coordinates(pool), tuple(rep[c].to_numpy() for c in rep), *cfg["action"]["same_source"])
-    pool["known_repeater"] = ""
-    pool.loc[pool.index[i], "known_repeater"] = rep.index.to_numpy()[j]
+    pool["known_repeater"] = match_known_repeaters(pool, raw, cfg)
     return pool
 
 
@@ -268,7 +274,7 @@ def plot(reasons, curve, ext, base_rate, path):
     ax.text(88.5, 0.62, "flagged", fontsize=6.5, color=MUTED, ha="right", va="center")
     ax.set(xlabel="Model rank (percentile)", title="One-offs that may repeat", xlim=(0, 101), ylim=(-2.55, 0.85))
     ax.grid(axis="y", visible=False)
-    fig.tight_layout(); fig.savefig(path, dpi=300); plt.close(fig)
+    fig.tight_layout(); save_figure(fig, path); plt.close(fig)
 
 
 # ---------------------------------------------------------------- main

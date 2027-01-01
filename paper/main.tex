@@ -1,0 +1,443 @@
+% Final project, Machine Learning & Explainable AI, 2026/2027.
+% Needs the official ICML 2025 style files in this folder: icml2025.sty, icml2025.bst (and the packages in the same zip).
+% Build: latexmk -pdf main.tex
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage[accepted]{icml2025}   % "accepted" only makes the style print the authors
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% The template would print that the paper appears in the ICML proceedings, which is not true here.
+\makeatletter
+\def\ICML@appearing{Final project of the course Machine Learning \& Explainable AI, 2026/2027. It uses the ICML 2025 template but it is not an ICML publication.}
+\makeatother
+
+\graphicspath{{figures/}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\pccc}{pc\,cm$^{-3}$}
+\newcommand{\ci}[2]{[#1, #2]}
+
+\icmltitlerunning{Explainable Follow-Up Prioritization of Fast Radio Bursts}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{Which Fast Radio Bursts Will Repeat? \\
+           Explainable Follow-Up Prioritization with the Second CHIME/FRB Catalog}
+
+\begin{icmlauthorlist}
+\icmlauthor{[Author 1]}{uni}
+\icmlauthor{[Author 2]}{uni}
+\icmlauthor{[Author 3]}{uni}
+\end{icmlauthorlist}
+
+\icmlaffiliation{uni}{[Degree, University, City, Country]}
+\icmlcorrespondingauthor{[Author 1]}{[email]}
+\icmlkeywords{Fast Radio Bursts, Explainable AI, SHAP, Explanation quality}
+
+\vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Most Fast Radio Burst (FRB) sources have been detected only once, and telescopes have time to re-observe few of them. We ask whether the first detected burst can tell a telescope-time committee which sources to follow up, and whether the explanations of such a model are reliable enough to act on. From the Second CHIME/FRB Catalog we build one row per source (2,727 sources, 3.0\% known repeaters) and leave out everything that later bursts or observing time would reveal. On held-out sources, following up the top 10\% ranked by LightGBM recovers 7 of 16 repeaters, as many as logistic regression and more than a bandwidth rule (3). SHAP and ALE show that the score depends mainly on the shape of the spectrum and on the dispersion measure, a proxy for distance. We test the explanations against criteria set in advance. They are faithful to the model, stable as a ranking and sensitive to the labels, but the main reason given for a source changes in about one of three refitted models, which fails our criterion. They still add to the score: in cross-validation, sources flagged mainly for being nearby repeat much less often (3.4\%) than their score suggests (11.9\%). We turn these results into a follow-up policy with a stopping rule and a random control group. It remains a hypothesis that needs a prospective test.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction and Use Case}
+\label{sec:intro}
+
+Fast Radio Bursts (FRBs) are millisecond flashes of radio emission from other galaxies whose origin is still debated \citep{petroff2022}. Most sources have been detected only once. A few percent repeat, and those are the most useful ones: they can be observed again, tied to a host galaxy and studied in detail. The Second CHIME/FRB Catalog \citep{chime2026} lists 3,641 sources, of which only 83 are known repeaters. Whether the others are one-off events, or repeaters that have not been caught twice, is an open question \citep{cook2026,sirota2026}.
+
+\textbf{Stakeholder and decision.} Our stakeholder is the committee that allocates the follow-up time of a steerable radio telescope. CHIME, a survey telescope, finds new sources as the sky drifts over it, but it cannot stay on any of them. The committee decides which one-off sources to observe again, in what order, for how long and when to give up. These choices are in its hands; whether a source repeats is not. It needs a ranking, the expected cost per repeater found, and reasons that an astronomer can check, because every hour spent on a wrong target is taken from another program. We model its constraint as a budget: only 10\% of the sources can be followed up.
+
+\textbf{Questions.} (Q1) With that budget, which sources should be observed and how many repeaters would be found? (Q2) Which burst properties drive the ranking, and do they describe the source or the way CHIME observes? (Q3) Are the explanations reliable enough to support a decision about one source? (Q4) What should the committee do with the explanations that it would not do with the score alone?
+
+\textbf{Why machine learning.} On average, bursts from repeaters last longer and span a narrower band \citep{pleunis2021}, and repeaters have lower dispersion measures, a proxy for distance \citep{chime2023}. The populations overlap, so no single property separates them (\cref{fig:data}), and we know of no theory that predicts repetition from one burst. Labeled examples exist and the decision only needs a ranking. This suits supervised learning, as long as it is compared with the simple rule that an astronomer would apply.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{data}
+\vskip -0.12in
+\caption{Repeaters (65) and one-offs (2,116) in the training split: four model inputs and the exposure, which is not an input. AUC is the ROC-AUC of ranking by that variable alone. Bins are drawn with equal width; extreme values go to the last bin.}
+\label{fig:data}
+\vskip -0.05in
+\end{figure*}
+
+\textbf{Related work.} Repeaters and one-offs have been classified with unsupervised \citep{chen2022,zhuge2023,sun2025}, supervised \citep{luo2023} and positive-unlabeled learning \citep{sharma2024}, and three studies explain their models with SHAP \citep{sharma2024,mankatwit2025,sun2026}. We see three gaps. First, the unit is usually the burst or the sub-burst, so the same repeater can be in training and evaluation \citep[e.g.,][]{mankatwit2025}. Second, the explanations are used to discuss astrophysics, but we found no test of their reliability. Third, the output is a list of candidates, without the cost of acting on it. This paper contributes a source-level protocol in which nothing learned after the first burst enters the model, a test of the explanations against criteria set in advance, and a follow-up policy that separates what comes from the score, what comes from the explanations and what is still unproven.
+
+% =====================================================================
+\section{Data and ML Methodology}
+\label{sec:data}
+
+\subsection{Data Set and Quality}
+
+The catalog is public\footnote{\url{https://www.chime-frb.ca/catalog2}, doi:10.11570/25.0066.} and covers July 2018 to September 2023. It has 5,045 rows and 60 columns. Each row is a \emph{sub-burst}, one component of a burst. The 5,045 sub-bursts form 4,539 bursts from 3,641 sources. \Cref{tab:flow} shows how we reach the modeling table:
+
+\begin{itemize}
+\item \textbf{Quality flags.} We drop events marked as excluded and those found by citizen scientists, as the catalog recommends, and far side-lobe detections, whose position and spectrum are unreliable.
+\item \textbf{Missing fits.} For 68 sources the first burst has no model of its shape \citep[fitburst,][]{fonseca2024}. That shape is our main input, so we leave these sources out instead of imputing it.
+\item \textbf{Short follow-up.} Of the repeaters with a second clean burst, 84\% show it within a year. Sources first seen in the last year of the catalog have not had that time, so their negative label says little and we exclude them.
+\item \textbf{Flux.} Flux and fluence are lower limits, are missing for about 6\% of sources and do not improve cross-validation. We use the detection signal-to-noise ratio instead.
+\end{itemize}
+
+\begin{table}[t]
+\caption{From the catalog to the modeling table.}
+\label{tab:flow}
+\vskip 0.05in
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Step & Sources & Repeaters \\
+\midrule
+Raw catalog & 3,641 & 83 \\
+Quality flags & 3,296 & 81 \\
+First burst with a shape model & 3,228 & 81 \\
+At least one year of follow-up & 2,727 & 81 \\
+\midrule
+Training split (80\%) & 2,181 & 65 \\
+Test split (20\%) & 546 & 16 \\
+\bottomrule
+\end{tabular}
+\vskip -0.1in
+\end{table}
+
+\begin{table}[t]
+\caption{Model inputs, in the four groups used to sum attributions. Bandwidth and sub-burst count are computed by us.}
+\label{tab:features}
+\vskip 0.05in
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lL{2.0in}@{}}
+\toprule
+Feature & Meaning \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Spectrum}} \\
+Bandwidth & Highest minus lowest frequency (MHz) \\
+Peak frequency & Frequency of maximum emission (MHz) \\
+Spectral index & Slope of the spectrum \\
+Spectral running & Curvature; very negative = narrow band \\
+\multicolumn{2}{@{}l}{\emph{Time profile}} \\
+Intrinsic width & Duration without propagation effects \\
+Boxcar width & Duration of the whole burst \\
+Scattering time & Broadening by plasma on the way; 0 if not significant \\
+Sub-bursts & Number of components \\
+\multicolumn{2}{@{}l}{\emph{Distance (DM)}} \\
+DM excess & Dispersion measure beyond the Milky Way \citep{cordes2002}; grows with distance \citep{macquart2020} \\
+\multicolumn{2}{@{}l}{\emph{Brightness}} \\
+Detection S/N & Signal-to-noise ratio at detection \\
+\bottomrule
+\end{tabular}
+\vskip -0.1in
+\end{table}
+
+\begin{table*}[t]
+\caption{Performance in cross-validation on the training split (mean $\pm$ standard deviation over 25 folds) and on the test split (546 sources, 16 repeaters; 95\% bootstrap intervals). The majority class has the recall expected by chance.}
+\label{tab:results}
+\vskip 0.05in
+\centering\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Cross-validation} & \multicolumn{3}{c}{Test} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Model & PR-AUC & ROC-AUC & Recall, top 10\% & PR-AUC & ROC-AUC & Repeaters in top 10\% \\
+\midrule
+Majority class & 0.03 & 0.50 & 0.10 & 0.03 & 0.50 & 1.6 of 16 \\
+Bandwidth rule & 0.09 $\pm$ 0.03 & 0.73 $\pm$ 0.07 & 0.34 $\pm$ 0.10 & 0.04 \ci{0.03}{0.09} & 0.59 \ci{0.46}{0.72} & 3 of 16 \\
+Logistic regression & 0.23 $\pm$ 0.09 & 0.83 $\pm$ 0.06 & \textbf{0.58} $\pm$ 0.09 & \textbf{0.19} \ci{0.05}{0.40} & 0.71 \ci{0.58}{0.84} & \textbf{7 of 16} \\
+LightGBM (main) & \textbf{0.28} $\pm$ 0.10 & \textbf{0.84} $\pm$ 0.05 & 0.56 $\pm$ 0.12 & 0.18 \ci{0.06}{0.38} & \textbf{0.73} \ci{0.58}{0.86} & \textbf{7 of 16} \\
+\bottomrule
+\end{tabular}
+\vskip -0.05in
+\end{table*}
+
+\textbf{Labels.} A source is positive if the catalog gives it a repeater name. A negative only means ``not seen to repeat'', so this is a positive-unlabeled problem \citep{bekker2020} and the scores are a ranking, not probabilities of repeating. Positives are not certain either. \citet{cook2026}, published after the catalog, list 5 of our 81 repeaters only as candidates and confirm 4 of our negatives as repeaters. Our main results keep the catalog labels, and \cref{sec:ml} measures the effect of this revision.
+
+\subsection{Inputs, Output and Unit of Analysis}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{unit}
+\vskip -0.1in
+\caption{A source emits one or more bursts, and a burst has one or more sub-bursts. The model only sees the first burst.}
+\label{fig:unit}
+\vskip -0.1in
+\end{figure}
+
+The input is a set of 10 properties of the \emph{first} detected burst of a source (\cref{tab:features}). The output is a score that ranks sources by their similarity to known repeaters. There is one row per source, described by the first component of its first burst (\cref{fig:unit}). This is what the committee would know when it decides. Using the average or the brightest burst of a repeater would leak the future.
+
+Three columns are left out on purpose: exposure, declination and detection date. They tell how long CHIME has looked at a position, and so how likely it was to see a repeat, not what the source is. \Cref{sec:xai} uses them to check that the model does not follow them indirectly.
+
+\textbf{Why not one row per burst?} To measure the effect, we took all 2,928 clean bursts of the training sources and cross-validated the same model in two ways. If bursts are assigned to folds at random, the area under the precision-recall curve (PR-AUC) is 0.92. If all bursts of a source stay together, it is 0.80. In the first case, 99\% of the validation bursts from repeaters belong to a source that the model has already seen, so it can recognize the source instead of its type. Both values are far above those of \cref{sec:ml} because 28\% of the bursts, but only 3\% of the sources, belong to repeaters.
+
+\subsection{Models}
+
+We compare four models: (i) the majority class; (ii) a one-feature rule, ``the narrower the bandwidth, the higher the score''; (iii) logistic regression with an L2 penalty, class weights, and log or arcsinh transforms and scaling fitted inside each training fold; and (iv) LightGBM \citep{ke2017}, our main model. Boosted trees are a strong choice for tabular data \citep{grinsztajn2022}, handle skewed and interacting inputs without transforms and allow exact SHAP values. We searched 48 LightGBM settings (2 to 15 leaves, 100 to 500 trees, minimum leaf size, class weight) and 8 penalties for logistic regression. The selected LightGBM is small: 200 trees with 4 leaves and a learning rate of 0.03. Giving more weight to the repeaters did not help it, so we handle the imbalance with the metrics and the ranking, not by resampling.
+
+\subsection{Evaluation Design}
+
+Sources are split once, stratified by label. Every choice is made on the training split with 5$\times$5 repeated stratified cross-validation (CV). The main metric is PR-AUC, more informative than ROC-AUC with 3\% positives \citep{saito2015}. We add ROC-AUC and the recall in the top 10\%, which is the committee's budget. CV differences use the corrected resampled t-test \citep{nadeau2003}. The test protocol was committed to our repository before the test split was used (commit \texttt{5556580}), and nothing was changed after seeing the result. A source is \emph{flagged} if its score exceeds the 90th percentile of the out-of-fold training scores. Test intervals are 95\% stratified bootstrap intervals.
+
+A chronological split would be closer to real use. We did not choose it because recent sources have had less time to repeat, so the label would change meaning with the date. \Cref{sec:ml} includes a check over time.
+
+% =====================================================================
+\section{ML Results}
+\label{sec:ml}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{results}
+\vskip -0.1in
+\caption{Left: share of test repeaters found for any follow-up budget; the vertical line is the 10\% budget. Right: ROC-AUC over 200 random splits (median and 95\% range) and in our test split (diamonds).}
+\label{fig:results}
+\vskip -0.1in
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{xai_shap_global}
+\vskip -0.15in
+\caption{SHAP values of LightGBM on the test split. Left: one dot per source and feature; color is the value of the feature. Right: mean absolute attribution, summed per group.}
+\label{fig:shap}
+\end{figure*}
+
+\textbf{Comparison with the baselines (Q1).} In CV, LightGBM has the best PR-AUC (\cref{tab:results}), but its advantage over logistic regression is not significant (+0.045, $p=0.36$). Both are clearly better than the bandwidth rule ($p<0.003$), so combining features pays off. On the test split the two models tie. Each finds 7 of the 16 repeaters in the top 10\% of sources, where the rule finds 3 and chance 1.6 (\cref{fig:results}, left). The difference in PR-AUC is $-0.003$ \ci{$-$0.135}{0.127} against logistic regression and $+0.149$ \ci{0.025}{0.313} against the rule.
+
+\textbf{Why the test result is lower than CV.} All models fall, also the bandwidth rule, which learns almost nothing from the data, so overfitting cannot be the main cause. By chance, our test split has many broadband repeaters, the hard ones: 10 of 16 span at least 200 MHz, against 20 of 65 in training (Fisher $p=0.024$). In a post hoc check with 200 random splits, LightGBM has a median ROC-AUC of 0.83 \ci{0.73}{0.91}, and only 2\% of the splits are as low as ours (\cref{fig:results}, right). We keep our split as the official result. With 16 positives, any single split is a noisy measurement.
+
+\textbf{Overfitting.} LightGBM reaches a PR-AUC of 0.61 on its own training data and 0.28 in CV, so it does memorize part of the 65 repeaters. More regularization does not fix this: all 48 settings score between 0.24 and 0.28.
+
+\begin{table}[t]
+\caption{Recall of LightGBM with a 10\% budget, by subgroup: out-of-fold in CV, and repeaters found in the test split. DM in \pccc.}
+\label{tab:subgroups}
+\vskip 0.05in
+\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& \multicolumn{2}{c}{Cross-validation} & Test \\
+\cmidrule(lr){2-3}\cmidrule(l){4-4}
+Subgroup & Repeaters & Recall & Found \\
+\midrule
+Bandwidth $<$ 200 MHz & 45 & 0.67 & 5 of 6 \\
+Bandwidth $\geq$ 200 MHz & 20 & 0.31 & 2 of 10 \\
+\addlinespace
+DM excess $<$ 500 & 50 & 0.62 & 5 of 11 \\
+DM excess $\geq$ 500 & 15 & 0.35 & 2 of 5 \\
+\addlinespace
+Exposure $<$ 120 h & 30 & 0.70 & 4 of 5 \\
+Exposure $\geq$ 120 h & 35 & 0.44 & 3 of 11 \\
+\addlinespace
+First seen before 2021 & 46 & 0.58 & 6 of 12 \\
+First seen from 2021 & 19 & 0.52 & 1 of 4 \\
+\bottomrule
+\end{tabular}
+\vskip -0.1in
+\end{table}
+
+\textbf{Error analysis.} The model misses repeaters whose first burst looks like a one-off: broadband or distant (\cref{tab:subgroups}). It also misses more of those with a long exposure, which CHIME may have caught only because it watched them for longer. Of the 52 flagged test sources, 45 are not known repeaters (precision 13\%, 4.6 times the base rate). Some of them may be repeaters that have not been caught twice (\cref{sec:action}).
+
+\textbf{Two later checks.} We ran them after the test, on the training split, and changed nothing because of them. Trained on the older half of the sources and scored on the newer half, LightGBM has a ROC-AUC of 0.85 and finds 12 of 22 repeaters with the 10\% budget; random halves of the same size give medians of 0.84 and 13. PR-AUC is lower, 0.13 against 0.19, but inside the 95\% range of random halves. We see no clear drift. The bandwidth rule was fixed in advance from the literature, but spectral running alone is a better rule (CV PR-AUC 0.14, recall 0.45). LightGBM beats it in PR-AUC ($p=0.02$) and not significantly in recall ($p=0.18$).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{xai_ale}
+\vskip -0.15in
+\caption{ALE of the four features with the largest attribution. Bands: 95\% range over 100 bootstrap refits. Ticks: deciles of the data.}
+\label{fig:ale}
+\vskip -0.05in
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{local_cases}
+\vskip -0.15in
+\caption{SHAP explanations of four test sources. Bars add up from the average score (bottom) to the score of the source (triangle); red raises it and blue lowers it. Dashed line: follow-up threshold. $\dagger$: only a candidate repeater in \citet{cook2026}.}
+\label{fig:cases}
+\vskip -0.05in
+\end{figure*}
+
+\textbf{Label revision.} Without the 7 test sources whose status was revised in 2026, LightGBM finds 6 of 13 repeaters in the top 10\%, a similar share, but its PR-AUC falls from 0.18 to 0.11 (logistic regression: 0.19 to 0.14), because one of the revised sources has the highest score of the test split. With revised labels in CV, PR-AUC stays at 0.28. Recall at the budget is robust to the labels; the PR-AUC of so few positives is not.
+
+\textbf{Model choice.} We use LightGBM because the criterion set before the test selected it, it has a higher PR-AUC than logistic regression in 70\% of the 200 splits, and its attributions are exact. It trains in seconds. Still, the test shows no advantage: a committee that prefers a linear model would lose nothing that we can measure.
+
+% =====================================================================
+\section{XAI Methodology and Results}
+\label{sec:xai}
+
+\subsection{Methods: What They Measure and Their Limits}
+
+\textbf{SHAP} uses Shapley values to split the score $f(x)$ of a source among its features \citep{lundberg2017}:
+\begin{equation}
+f(x) = \phi_0 + \textstyle\sum_{j=1}^{10} \phi_j(x),
+\end{equation}
+where $f$ is in log-odds, $\phi_0$ is the average score and $\phi_j$ is the contribution of feature $j$. A value of $+0.7$ doubles the odds. We use TreeSHAP, which is exact for tree ensembles \citep{lundberg2020}. SHAP fits our use case because the committee asks about single sources, and the same values add up to a global view. Counterfactual explanations would fit worse: they say what to change in the input, and nobody can change a burst that has already happened.
+
+SHAP has three limits. It describes the model, not the source. It depends on how a missing feature is simulated. And correlated features share credit \citep{kumar2020}. We reduce the last two by summing values within the groups of \cref{tab:features} and by repeating the analysis with the interventional variant of SHAP, which gives almost the same rankings (median Spearman correlation per source 0.99).
+
+\textbf{Accumulated local effects} (ALE) show how the score changes, on average, as one feature moves in small steps around real sources \citep{apley2020}. Unlike partial dependence, ALE does not average over impossible combinations of correlated features. We add bands from 100 models refitted on bootstrap resamples. Its limits are that it averages out interactions and that there are few sources at the extremes.
+
+\begin{table*}[t]
+\caption{Quality of the SHAP explanations of the 546 test sources (52 flagged). Criteria were written before running the checks. All correlations are Spearman correlations; brackets are 95\% bootstrap intervals over sources.}
+\label{tab:quality}
+\vskip 0.05in
+\centering\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}L{1.1in}L{2.6in}lccc@{}}
+\toprule
+Property & Measure & Criterion & All sources & Flagged & Met \\
+\midrule
+Faithfulness & Extra change of the score (log-odds) when features are replaced in SHAP order instead of random order & CI above 0 & 0.24 \ci{0.22}{0.26} & 0.57 \ci{0.49}{0.65} & yes \\
+Stability of the ranking & Median correlation between the SHAP values of a source in the model and in 100 bootstrap refits & $\geq 0.7$ & 0.83 & 0.84 & yes \\
+Stability of the main reason & Share of refits that keep the main group and its sign & $\geq 0.8$ & 0.68 & 0.75 & \textbf{no} \\
+Sensitivity to labels & The same correlation, with 100 models trained on shuffled labels & $\leq 0.3$ & $-0.01$ & $-0.02$ & yes \\
+Confounders & Largest absolute correlation between the score and exposure, declination or date, among non-repeaters & $\leq 0.2$ & 0.03 & -- & yes \\
+\bottomrule
+\end{tabular}
+\vskip -0.05in
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{xai_quality}
+\vskip -0.15in
+\caption{Left: change of the score when features are replaced by those of similar sources, most important first (SHAP order), at random, or least important first. Center: agreement of local explanations after refitting. Right: how often each flagged source stays in the top 10\% of refitted models.}
+\label{fig:quality}
+\vskip -0.05in
+\end{figure*}
+
+\subsection{What Drives the Ranking (Q2)}
+
+The spectrum and the DM excess carry 36\% and 35\% of the attribution, followed by the time profile (23\%) and brightness (6\%; \cref{fig:shap}). Among flagged sources the spectrum weighs more (46\%) and the distance less (26\%). The score rises for curved, narrow-band spectra, longer bursts and low DM, in line with population studies \citep{pleunis2021,cook2026}. Bandwidth alone gets 2.6\%, although it is the best known difference, because index and running describe the same spectrum. This is why we read groups and not single features.
+
+ALE gives the shape of each effect (\cref{fig:ale}). The score falls with the DM excess, with a step between 600 and 720 \pccc, and drops when scattering exceeds about 14 ms. The data support this drop: 3 of the 439 training sources above 14 ms are repeaters, against 45 of the 1,210 without significant scattering. They do not support the bump between 4 and 12 ms: its band includes zero and only 12 of 255 sources repeat there, a share similar to that without scattering ($p=0.48$). We do not interpret it.
+
+\textbf{These are associations, not causes.} A low DM means that the source is near, so its repeats are bright enough for CHIME to detect. The model cannot tell ``near sources repeat more'' from ``we notice the repeats of near sources more easily''.
+
+\begin{table*}[t]
+\caption{Proposed follow-up policy. Hours are hours of CHIME exposure. ``CV'' values come from models that did not see the source.}
+\label{tab:policy}
+\vskip 0.05in
+\centering\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}L{1.45in}L{2.12in}L{1.33in}L{1.45in}@{}}
+\toprule
+Action & Evidence & Role of the explanations & Cost or risk \\
+\midrule
+\textbf{1. Follow up the top 10\%} of new one-off sources in the weeks after the first burst & Hours per repeater found: 76 \ci{57}{114} against 559 \ci{419}{808} with random choice in CV; 173 \ci{74}{$\infty$} against 910 in test & None; the score is enough & Favors quick repeaters: recall 0.74 if the second burst comes within 10 h, 0.29 otherwise \\
+\addlinespace
+\textbf{2. Stop after about 10 h} per source, in short visits spread over months & 56\% of repeaters show a second burst within 10 h. After 10 h without one, the share of flagged sources that will repeat falls from 17\% to 4\% & None & Loses slow repeaters \\
+\addlinespace
+\textbf{3. Order by reason:} sources flagged for their spectrum or time profile first; those flagged for distance go to an astronomer & Flagged sources that repeat: 19\%, 13\% and 3\% in CV; 5 of 38, 0 of 6 and 2 of 8 in test & Essential: the score does not show this difference & Not confirmed by the test. Replacing distance-driven sources does not improve recall (0.56 to 0.58, $p=0.56$) \\
+\addlinespace
+\textbf{4. Keep about 20\% of the time} for randomly chosen sources & The model misses 8 of 10 broadband test repeaters and flags none of the 4 sources confirmed later \citep{cook2026} & They show which repeaters are missed & Fewer repeaters at first \\
+\addlinespace
+\textbf{5. Do not tune the receiver} to the peak frequency of the first burst & It does not predict the peak of later bursts (correlation 0.12, $p=0.30$, 76 repeaters); for bandwidth it is 0.60 & They prevent a misreading: attribution is not an instruction & Needs a wide-band receiver \\
+\bottomrule
+\end{tabular}
+\vskip -0.05in
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{action_evidence}
+\vskip -0.15in
+\caption{Evidence for the policy. Left: share of flagged sources that repeat, by main reason (CV with 95\% intervals, and test). Center: share of sources that will still repeat after some hours without a repeat. Right: model rank of one-off sources that are probably repeaters according to data that the model never used.}
+\label{fig:action}
+\vskip -0.05in
+\end{figure*}
+
+\subsection{Four Sources Chosen by Rule}
+
+To avoid showing only convenient examples, the cases in \cref{fig:cases} follow fixed rules. (a)~The repeater with the highest score has a curved spectrum, a long burst and a low DM. (b)~The one-off with the highest score has the same profile: it is the first source that the committee would observe. (c)~The repeater with the lowest score had a heavily scattered first burst with a flat spectrum, like a typical one-off; no explanation would have saved it. (d)~The narrowest of the missed repeaters is the most instructive. Its spectrum says ``repeater'' ($+1.5$), but its DM ($-1.3$) and its scattering ($-0.8$) outweigh it. The low score hides a conflict that the explanation shows.
+
+\subsection{Are the Explanations Good Enough to Act On? (Q3)}
+\label{sec:quality}
+
+An explanation can be plausible, because it agrees with the literature, and still not be faithful to the model \citep{jacovi2020}. We therefore tested five properties against acceptance criteria (\cref{tab:quality,fig:quality}). The limits are judgments: 0.7 is a common bound for a strong correlation, 0.8 means four of five refits, and 0.2 and 0.3 are weak correlations. We wrote them before running the checks, but committed both to the repository together, so the history cannot prove it.
+
+\textbf{Faithfulness.} If SHAP finds the features that the model uses, replacing those first must move the score more than replacing features in random order \citep{samek2017}. We replace $k$ features, average the change over $k=1,\dots,9$ and subtract the value of random orders. Replacement values come from the 30 training sources most similar in the features that are kept, which avoids impossible combinations. SHAP order moves the score 1.5 times as much as random order, also when the values come from random sources.
+
+\textbf{Stability.} Similar conditions should give similar explanations \citep{alvarezmelis2018}. What matters to the committee is that a reason does not depend on which sources happened to be in the training set. After refitting on bootstrap resamples, the ranking of the features of a source hardly changes, but its \emph{main reason} often does: it stays the same in 68\% of the refits (75\% for flagged sources), below our criterion. In a post hoc analysis, the main reason is stable (93\%) when its group weighs at least 1.5 times the second one, as in 24 of the 52 flagged sources, and not otherwise (60\%). This cut needs confirmation on new data.
+
+\textbf{Sensitivity to labels.} Explanations that survived shuffled labels would say nothing about repeaters \citep{adebayo2018}. Ours do not survive.
+
+\textbf{Confounders.} Among non-repeaters the score does not follow the observing conditions. Among repeaters it falls with exposure ($-0.35$, $p=0.001$): repeaters found only after a long exposure look less typical. ``Repeater-like'' partly means ``repeats often enough to be noticed''.
+
+\textbf{Agreement with SHAP-free importance.} Shuffling the spectrum group in validation folds costs 0.18 of PR-AUC ($p=0.001$), and refitting without it costs 0.10 ($p=0.03$). For the DM excess the losses are 0.10 ($p=0.01$) and 0.04 ($p=0.36$). SHAP gives both groups the same weight, but only the spectrum is clearly needed: SHAP tells how much a model uses a feature, not whether it could do without it.
+
+\textbf{A defect found by explaining.} In the boxcar width, 84\% of the split gain separates values that differ only by rounding errors in the catalog file. Rounding the feature does not change CV (0.279 and 0.280, $p=0.86$), so we kept the tested model and leave the fix for the next version.
+
+\textbf{Verdict.} The explanations are reliable enough to describe the model, to rank the features of a source and to support rules about groups of sources. They are not reliable enough to present the main reason of one source as a fact, so the committee should see all four groups and a warning when two are close.
+
+% =====================================================================
+\section{Stakeholder Actions and Discussion}
+\label{sec:action}
+
+\subsection{Proposed Policy (Q4)}
+
+\Cref{tab:policy} gives the policy and \cref{fig:action} its evidence. The 10 h and the 20\% are reasonable starting values, not optimized ones.
+
+\begin{table}[t]
+\caption{What the committee would receive: the first 5 of the 12 sources that are flagged for their spectrum or time profile, stay in the top 10\% in at least 80\% of the refits and had less than 10 h of exposure since the first burst. Rank: position among 3,135 one-offs. Agree: refits that give the same main reason.}
+\label{tab:list}
+\vskip 0.05in
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrlrr@{}}
+\toprule
+Source & Rank & Main reason & Agree & Hours \\
+\midrule
+FRB 20230502E & 11 & spectrum & 75\% & 6.1 \\
+FRB 20230512A & 29 & spectrum & 100\% & 9.8 \\
+FRB 20230223B & 32 & spectrum & 55\% & 9.9 \\
+FRB 20230831C & 42 & spectrum & 83\% & 0.7 \\
+FRB 20230407E & 49 & time profile & 73\% & 8.1 \\
+\bottomrule
+\end{tabular}
+\vskip -0.1in
+\end{table}
+
+\textbf{Concrete recommendation.} We scored all 3,135 clean one-offs of the catalog with models that had not seen them. Of the 314 flagged sources, only 30 had less than 10 h of exposure since their first burst when the catalog closed. For the rest the flag had already lost most of its value, which is why action 1 asks for a quick reaction. \Cref{tab:list} shows the sources that we would observe first, with a warning when the reason is not stable.
+
+\textbf{What the explanations add.} The score alone gives a list (actions 1 and 2). The explanations change how the list is used. At the same score, sources flagged mainly for distance repeat 8.5 points less often than the other flagged sources (3.4\% against an expected 11.9\%; difference \ci{$-$13.4}{$-$2.7}). The score adds up a low DM and a repeater-like burst as if one could replace the other, and the data suggest that being near is not enough. The evidence is too weak to discard these sources, so action 3 sends them to a person. Explanations also reveal rejected sources with a conflict, such as \cref{fig:cases}d, which an astronomer may rescue, and they show what not to do (action 5).
+
+\textbf{Evidence that does not depend on the labels.} If some ``one-offs'' are repeaters, pairs of them should share position and DM. Within 0.5$^\circ$ and 3 \pccc{} there are 8 such pairs, and 3.0 are expected by chance. Four include a flagged source, and 0.6 are expected ($p=0.001$). They can be checked in archival data, with no telescope time; an example is FRB~20210111A and FRB~20200919A. Against the model, it flags none of the 4 sources that were confirmed as repeaters after the catalog was released, and only 2 of 17 new candidates.
+
+\textbf{Status.} The policy is a \emph{hypothesis}. It rests on retrospective data, and no source has been observed because of it. Nothing here proves that the spectrum or the DM cause repetition, or that the policy would find as many repeaters in practice.
+
+\textbf{Consequences of errors.} A false positive costs up to 10 h. A false negative is worse in the long run: the source is not observed, keeps its one-off label and teaches the next model to ignore similar ones. Action 4 exists to break this loop. The data contain no personal information; the fairness question is which kinds of sources, and which parts of the sky, would never be observed.
+
+\subsection{Limitations}
+
+\textbf{Data.} The test split has 16 repeaters, so we cannot separate LightGBM from logistic regression and every subgroup result is fragile. Labels are incomplete and under revision: we also found 8 bursts without a repeater name that match a known repeater in position and DM, one of them in our training split.
+
+\textbf{Model.} It learns ``found to repeat by CHIME'', with the selection effects of that telescope. Costs are in hours of CHIME exposure, the only measure that the catalog allows; for the median source, 10 h take about five months of daily transits. A telescope with another band or sensitivity needs its own calibration and would see a shifted distribution.
+
+\textbf{Explanations.} Main reasons are unstable and correlated features share credit. The faithfulness test uses artificial inputs, and another team could defend other criteria. That our explanations agree with the literature makes them plausible; only the tests of \cref{sec:quality} speak for their faithfulness.
+
+\subsection{Next Step and Conclusions}
+
+The next step costs no telescope time. The ranked list is published in our repository, and CHIME data after September 2023 will show whether flagged sources repeat more often than random ones. About 64 sources per arm are enough if the CV yield holds, and 185 if the test yield does (80\% power). CHIME finds about 640 suitable sources per year and the model would flag 64 of them, so the check needs one to three years of data. Only then should a pilot use real follow-up time.
+
+Our answers to the four questions are these. (Q1) The top 10\% of the ranking holds 56\% of the repeaters in CV and 7 of 16 in the test split; a linear model does as well. (Q2) The spectrum and the distance drive the ranking, and the effect of distance may reflect how CHIME observes more than what the source is. (Q3) The explanations are reliable for the model as a whole and for groups of sources, not for the main reason of a single one. (Q4) With them, the committee should order and review the list instead of following it blindly, and keep some time for random sources. Testing the explanations was worth it: it told us which reasons not to trust and exposed a numerical defect. They support how to use the model, not claims about why FRBs repeat.
+
+\section*{Software and Data}
+
+Code, configuration, seeds, tests, the priority list and the sources of this paper are at \url{https://github.com/AlvaroF333/frb}. The catalog is not redistributed; the repository explains how to obtain it. We used scikit-learn \citep{pedregosa2011}, LightGBM and the \texttt{shap} library.
+
+\section*{Use of AI Tools}
+
+% TEAM: read this paragraph and change it if it does not describe what you did. It must be true when you submit.
+We used Claude (Anthropic), a generative AI assistant, in every stage of this project. Under our direction it proposed the analysis plan, searched the literature, wrote most of the code, ran the experiments and drafted this text and its figures. We reviewed the decisions, the results and the text, and we are responsible for them.
+
+\bibliography{references}
+\bibliographystyle{icml2025}
+
+\end{document}

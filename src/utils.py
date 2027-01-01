@@ -1,4 +1,4 @@
-"""Shared helpers: config loading and seeding."""
+"""Shared helpers: config loading, seeding and saving the figures of the paper."""
 import random
 from pathlib import Path
 
@@ -16,3 +16,11 @@ def load_config(path: str = "configs/config.yaml") -> dict:
 def set_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
+
+
+def save_figure(fig, path) -> None:
+    """Save a figure as PNG and, as vector graphics for the paper, as paper/figures/<same name>.pdf."""
+    fig.savefig(path, dpi=300)
+    out = ROOT / "paper" / "figures"
+    out.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out / f"{Path(path).stem}.pdf", metadata={"CreationDate": None})

@@ -30,7 +30,7 @@ from src.evaluate import load_split, oof_scores
 from src.explain import BLUE, INK, MUTED, ORANGE, NAMES, bootstrap_models, group_shap, tree_shap
 from src.models import apply_transforms
 from src.train import corrected_ttest, cv_folds
-from src.utils import ROOT, load_config, set_seed
+from src.utils import ROOT, load_config, save_figure, set_seed
 
 matplotlib.use("Agg")
 N_DRAWS, N_RANDOM = 30, 20
@@ -268,7 +268,7 @@ def main():
     ax.axvline(c, color=MUTED, lw=1.2, ls=(0, (5, 3)), ymax=0.72)
     ax.text(c - 0.04, 165, f"criterion\n{c}", fontsize=6.5, color=MUTED, ha="right", va="center")
     ax.set(xlabel="Agreement with the original\nexplanation (Spearman)", ylabel="Test sources",
-           title="Stability and randomisation", xlim=(-0.4, 1), ylim=(0, 350), yticks=[0, 100, 200, 300])
+           title="Stability and randomization", xlim=(-0.4, 1), ylim=(0, 350), yticks=[0, 100, 200, 300])
     ax.legend(loc="upper left", borderaxespad=0.1)
     ax = axes[2]
     ax.hist(st["stays_in_top_list"] * 100, bins=np.linspace(0, 100, 11), color=BLUE, rwidth=0.92)
@@ -276,7 +276,7 @@ def main():
            title="Stability of the priority list")
     for a in axes:
         a.grid(axis="x", visible=False)
-    fig.tight_layout(); fig.savefig(fig_dir / "xai_quality.png", dpi=300); plt.close(fig)
+    fig.tight_layout(); save_figure(fig, fig_dir / "xai_quality.png"); plt.close(fig)
 
     pd.set_option("display.width", 200, "display.max_colwidth", 90)
     print(q.round(3).to_string(index=False)); print(); print(tab.round(3).to_string())
