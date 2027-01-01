@@ -1,0 +1,15 @@
+seed: 42
+paths:
+  raw: data/raw/chimefrb_cat2.csv
+  processed: data/processed/sources.csv
+  figures: results/figures
+split:
+  test_size: 0.2
+  cv_folds: 5
+# Filled in after the EDA, once the real column names are known
+columns:
+  source_id: null        # e.g. TNS name / repeater name
+  repeater_name: null
+  arrival_time: null
+  features: []
+  excluded_from_model: []   # exposure, declination, n_bursts, ... (leakage / confounders)
