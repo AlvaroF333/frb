@@ -171,6 +171,7 @@ def test_policy_sentences(tex):
         f"{v('bandwidth: first burst vs median of the later ones (Spearman)'):.2f}",
         f"repeat {-100 * gap.value:.1f} points less often than the other flagged sources ({v('flagged for distance: share that repeats', 'cv'):.1%} against an expected "
         f"{v('flagged for distance: share expected from their score', 'cv'):.1%}; difference [{100 * gap.lo:.1f}, {100 * gap.hi:.1f}])",
+        "({0.repeaters:.0f} repeaters among {0.unique_sources:.0f} sources)".format(r.loc[(k, "distance (DM)", "cv")]),
         f"there are {v(f'pairs of one-offs {wide}'):.0f} such pairs, and {v(f'pairs of one-offs {wide}, expected by chance'):.1f} are expected by chance",
         f"Four include a flagged source, and {v(f'pairs with a flagged source {wide}, expected by chance'):.1f} are expected "
         f"(p={c.loc[(f'pairs with a flagged source {wide}', 'all'), 'p']:.3f})",
