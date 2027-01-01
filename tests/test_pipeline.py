@@ -106,3 +106,13 @@ def test_recall_at_k():
     y = np.r_[np.ones(100), np.zeros(900)].astype(int)
     assert recall_at_k(y, y.astype(float), 0.10) == 1.0          # perfect ranking
     assert abs(recall_at_k(y, np.zeros(1000), 0.10) - 0.10) < 0.05  # constant score ~ random
+
+
+def test_point_metrics_on_a_known_case():
+    from src.evaluate import point_metrics
+    y = np.array([1, 1, 0, 0, 0, 0, 0, 0, 0, 0])
+    s = np.array([.9, .2, .8, .1, .1, .1, .1, .1, .1, .1])
+    m = point_metrics(y, s, thr=0.5)
+    assert (m["tp"], m["fp"], m["fn"], m["tn"]) == (1, 1, 1, 7)
+    assert m["recall_at_thr"] == 0.5 and m["precision_at_thr"] == 0.5
+    assert m["recall_at_10pct"] == 0.5 and m["precision_at_10pct"] == 1.0
