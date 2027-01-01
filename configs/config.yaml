@@ -1,15 +1,34 @@
 seed: 42
 paths:
-  raw: data/raw/chimefrb_cat2.csv
+  raw: data/raw/chimefrbcat2.csv
   processed: data/processed/sources.csv
   figures: results/figures
 split:
   test_size: 0.2
   cv_folds: 5
-# Filled in after the EDA, once the real column names are known
 columns:
-  source_id: null        # e.g. TNS name / repeater name
-  repeater_name: null
-  arrival_time: null
-  features: []
-  excluded_from_model: []   # exposure, declination, n_bursts, ... (leakage / confounders)
+  repeater_name: repeater_name   # non-null only for bursts of the 83 known repeaters
+  burst_name: tns_name           # one per event; a source = repeater_name or, if null, tns_name
+  event_id: event_id
+  sub_num: sub_num               # sub-burst index inside an event (0 = first component)
+  arrival_time: mjd_400
+# Intrinsic / observed burst properties used as model inputs (engineered ones are built in src/data.py)
+features:
+  - bandwidth          # high_freq - low_freq  [MHz]
+  - peak_freq          # [MHz]
+  - width_fitb         # intrinsic width [s]
+  - scat_time          # scattering time at 600 MHz [s]
+  - bc_width           # boxcar width [s]
+  - sp_idx             # spectral index
+  - sp_run             # spectral running
+  - flux               # [Jy], lower limit
+  - fluence            # [Jy ms], lower limit
+  - dm_exc_ne2001      # extragalactic DM excess [pc cm^-3]
+  - bonsai_snr         # detection S/N
+  - n_components       # number of sub-bursts of the event
+# Kept out of the model on purpose: they describe how much / where CHIME looked, not the burst.
+# Used only in the confounder analysis of the XAI section.
+confounders:
+  - exp_up             # exposure [h]: more exposure -> more chances to see a repeat
+  - dec                # declination: exposure depends strongly on it
+  - mjd_400            # detection date: earlier sources had more time to repeat
