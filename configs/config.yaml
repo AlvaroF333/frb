@@ -3,6 +3,11 @@ paths:
   raw: data/raw/chimefrbcat2.csv
   processed: data/processed/sources.csv
   figures: results/figures
+# Which sources enter the modelling table (see src/data.py and the EDA notebook for the reasons)
+population:
+  drop_sidelobe: true        # far-sidelobe events: no reliable localisation/exposure/flux, distorted spectra
+  require_fitburst: true     # the model needs the burst-morphology fit; failed fits are out of scope
+  min_followup_days: 365     # first detection >= 1 yr before the catalog end, so negatives had time to repeat
 split:
   test_size: 0.2
   cv_folds: 5
@@ -21,11 +26,12 @@ features:
   - bc_width           # boxcar width [s]
   - sp_idx             # spectral index
   - sp_run             # spectral running
-  - flux               # [Jy], lower limit
-  - fluence            # [Jy ms], lower limit
   - dm_exc_ne2001      # extragalactic DM excess [pc cm^-3]
   - bonsai_snr         # detection S/N
   - n_components       # number of sub-bursts of the event
+# Not used: flux and fluence (lower limits, missing for ~6 % of sources with a rate that grows
+# over time, and they add nothing in CV: PR-AUC difference -0.001, corrected t-test p = 0.94).
+# bonsai_snr keeps the brightness information without missing values.
 # Kept out of the model on purpose: they describe how much / where CHIME looked, not the burst.
 # Used only in the confounder analysis of the XAI section.
 confounders:

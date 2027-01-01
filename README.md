@@ -2,7 +2,7 @@
 
 Final project for Machine Learning & Explainable AI (2026/2027).
 
-**Task.** Predict, from the properties of the first detected burst of a source, whether a Fast Radio Burst
+**Task.** From the properties of the first detected burst of a Fast Radio Burst source, predict whether the
 source is a repeater, using the Second CHIME/FRB Catalog. Explain the model with SHAP/ALE and evaluate the
 quality of those explanations (faithfulness, stability, randomisation sanity check, confounder control).
 
@@ -11,11 +11,16 @@ quality of those explanations (faithfulness, stability, randomisation sanity che
 ## Structure
 
 ```
-configs/config.yaml   seeds, paths, hyperparameters
+configs/config.yaml   seed, paths, population rules, features, confounders
 data/README.md        how to obtain the catalog (data are not redistributed here)
-notebooks/            exploratory analysis
-src/                  data preparation, training, evaluation, explanations
-results/figures/      figures used in the paper
+notebooks/01_eda.ipynb  exploratory analysis and justification of every data decision
+src/data.py           quality cuts, one row per source, scope, train/test split
+src/models.py         baselines (majority, bandwidth rule, logistic regression) and LightGBM
+src/train.py          repeated stratified CV on the train split, paired model comparison
+src/evaluate.py       single evaluation on the test split (to do)
+src/explain.py        SHAP, ALE and explanation-quality evaluation (to do)
+tests/                invariants of the pipeline (pytest)
+results/              CV tables, population flow, figures (models/ is not versioned)
 paper/                LaTeX source (ICML 2025 template) and bibliography
 ```
 
@@ -23,21 +28,34 @@ paper/                LaTeX source (ICML 2025 template) and bibliography
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt                     # exact versions used (Python 3.13)
 ```
 
 ## Data
 
-See [data/README.md](data/README.md).
+See [data/README.md](data/README.md). Save the catalog as `data/raw/chimefrbcat2.csv`.
 
 ## Reproduce
 
 ```bash
-python -m src.data        # clean catalog, one row per source, fixed train/test split
-python -m src.train       # baselines + main model (CV on train only)
-python -m src.evaluate    # test metrics with bootstrap CIs
-python -m src.explain     # SHAP, ALE, explanation-quality evaluation
+python -m src.data        # -> data/processed/sources.csv, results/population_flow.csv
+pytest -q                 # pipeline invariants (one row per source, no leakage between splits, ...)
+python -m src.train       # -> results/cv_results.csv, cv_folds.csv, cv_comparison.csv, best_params.json
+jupyter nbconvert --to notebook --execute notebooks/01_eda.ipynb   # EDA figures in results/figures/
 ```
+
+All randomness is controlled by `seed` in `configs/config.yaml`; re-running gives identical files.
+
+## Modelling table
+
+| Step | Sources | Repeaters |
+| --- | --- | --- |
+| Raw catalog | 3,641 | 83 |
+| Quality cuts (excluded, citizen science, far sidelobe) | 3,296 | 81 |
+| First burst has a fitburst morphology model | 3,228 | 81 |
+| First detection at least 1 year before the catalog end | 2,727 | 81 |
+
+Train/test: 2,181 / 546 sources (65 / 16 repeaters), stratified, at source level.
 
 ## Use of AI tools
 

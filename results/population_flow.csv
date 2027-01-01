@@ -1,0 +1,5 @@
+step,sources,repeaters,non_repeaters
+raw catalog,3641,83,3558
+"quality cuts (excluded, citizen science, sidelobe)",3296,81,3215
+first burst has a fitburst model,3228,81,3147
+>= 365 d of follow-up before catalog end,2727,81,2646
