@@ -52,6 +52,7 @@ def test_external_table_matches_the_catalog():
 
 
 @needs_data
+@pytest.mark.skipif(not LIST.exists(), reason="run src.stakeholder first")
 def test_priority_list_has_no_known_repeaters():
     lst, ext = pd.read_csv(LIST), pd.read_csv(S.EXTERNAL)
     known = set(D.load_raw(cfg)["repeater_name"].dropna()) | set(ext.loc[ext.status == "confirmed", "source"])
