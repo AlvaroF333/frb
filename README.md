@@ -64,8 +64,10 @@ takes a few minutes on a laptop.
 
 ### Paper
 
-`paper/main.tex` needs the official ICML 2025 style files. Put `icml2025.sty` and `icml2025.bst` (from
-[icml2025.zip](https://media.icml.cc/Conferences/ICML2025/Styles/icml2025.zip)) in `paper/` and run:
+`paper/` has everything needed to build the PDF: the LaTeX source, the bibliography, the figures and the official ICML 2025
+style files (`icml2025.sty`, `icml2025.bst`, `algorithm.sty`, `algorithmic.sty` and `fancyhdr.sty`, unmodified copies from
+[icml2025.zip](https://media.icml.cc/Conferences/ICML2025/Styles/icml2025.zip)). The template is used only for its format:
+this is a course project, not an ICML publication.
 
 ```bash
 cd paper && latexmk -pdf main.tex

@@ -1,5 +1,5 @@
 % Final project, Machine Learning & Explainable AI, 2026/2027.
-% Needs the official ICML 2025 style files in this folder: icml2025.sty, icml2025.bst (and the packages in the same zip).
+% Official ICML 2025 template: the style files in this folder are unmodified copies of those in icml2025.zip.
 % Build: latexmk -pdf main.tex
 \documentclass{article}
 
@@ -17,6 +17,7 @@
 \makeatletter
 \def\ICML@appearing{Final project of the course Machine Learning \& Explainable AI, 2026/2027. It uses the ICML 2025 template but it is not an ICML publication.}
 \makeatother
+\hypersetup{pdfsubject={Final project, Machine Learning \& Explainable AI, 2026/2027}}
 
 \graphicspath{{figures/}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
@@ -47,7 +48,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Most Fast Radio Burst (FRB) sources have been detected only once, and telescopes have time to re-observe few of them. We ask whether the first detected burst can tell a telescope-time committee which sources to follow up, and whether the explanations of such a model are reliable enough to act on. From the Second CHIME/FRB Catalog we build one row per source (2,727 sources, 3.0\% known repeaters) and leave out everything that later bursts or observing time would reveal. On held-out sources, following up the top 10\% ranked by LightGBM recovers 7 of 16 repeaters, as many as logistic regression and more than a bandwidth rule (3). SHAP and ALE show that the score depends mainly on the shape of the spectrum and on the dispersion measure, a proxy for distance. We test the explanations against criteria set in advance. They are faithful to the model, stable as a ranking and sensitive to the labels, but the main reason given for a source changes in about one of three refitted models, which fails our criterion. They still add to the score: in cross-validation, sources flagged mainly for being nearby repeat much less often (3.4\%) than their score suggests (11.9\%). We turn these results into a follow-up policy with a stopping rule and a random control group. It remains a hypothesis that needs a prospective test.
+Most Fast Radio Burst (FRB) sources have been detected only once, and telescopes have time to re-observe few of them. We ask whether the first detected burst can tell a telescope-time committee which sources to follow up, and whether the explanations of such a model are reliable enough to act on. From the Second CHIME/FRB Catalog we build one row per source (2,727 sources, 3.0\% known repeaters), without anything learned after the first burst; on held-out sources, following up the top 10\% ranked by LightGBM recovers 7 of 16 repeaters, as many as logistic regression and more than a bandwidth rule (3). SHAP and ALE show that the score depends mainly on the shape of the spectrum and on the dispersion measure, a proxy for distance. Against criteria set in advance, the explanations are faithful to the model, stable as a ranking and sensitive to the labels, but the main reason given for a source changes in about one of three refitted models, which fails our criterion. They still add to the score: sources flagged mainly for being nearby repeat much less often than it suggests (3.4\% against 11.9\% in cross-validation), which shapes a follow-up policy that remains a hypothesis until it is tested on new data.
 \end{abstract}
 
 % =====================================================================
@@ -71,7 +72,7 @@ Fast Radio Bursts (FRBs) are millisecond flashes of radio emission from other ga
 \vskip -0.05in
 \end{figure*}
 
-\textbf{Related work.} Repeaters and one-offs have been classified with unsupervised \citep{chen2022,zhuge2023,sun2025}, supervised \citep{luo2023} and positive-unlabeled learning \citep{sharma2024}, and three studies explain their models with SHAP \citep{sharma2024,mankatwit2025,sun2026}. We see three gaps. First, the unit is usually the burst or the sub-burst, so the same repeater can be in training and evaluation \citep[e.g.,][]{mankatwit2025}. Second, the explanations are used to discuss astrophysics, but we found no test of their reliability. Third, the output is a list of candidates, without the cost of acting on it. This paper contributes a source-level protocol in which nothing learned after the first burst enters the model, a test of the explanations against criteria set in advance, and a follow-up policy that separates what comes from the score, what comes from the explanations and what is still unproven.
+\textbf{Related work.} Repeaters and one-offs have been classified with unsupervised \citep{chen2022,zhuge2023,sun2025}, supervised \citep{luo2023} and positive-unlabeled learning \citep{sharma2024}, and three studies explain their models with SHAP \citep{sharma2024,mankatwit2026,sun2026}. We see three gaps. First, the unit is usually the burst or the sub-burst, so the same repeater can be in training and evaluation \citep[e.g.,][]{mankatwit2026}. Second, the explanations are used to discuss astrophysics, but we found no test of their reliability. Third, the output is a list of candidates, without the cost of acting on it. This paper contributes a source-level protocol in which nothing learned after the first burst enters the model, a test of the explanations against criteria set in advance, and a follow-up policy that separates what comes from the score, what comes from the explanations and what is still unproven.
 
 % =====================================================================
 \section{Data and ML Methodology}
@@ -79,7 +80,7 @@ Fast Radio Bursts (FRBs) are millisecond flashes of radio emission from other ga
 
 \subsection{Data Set and Quality}
 
-The catalog is public\footnote{\url{https://www.chime-frb.ca/catalog2}, doi:10.11570/25.0066.} and covers July 2018 to September 2023. It has 5,045 rows and 60 columns. Each row is a \emph{sub-burst}, one component of a burst. The 5,045 sub-bursts form 4,539 bursts from 3,641 sources. \Cref{tab:flow} shows how we reach the modeling table:
+The catalog is public\footnote{It can be downloaded from \url{https://www.chime-frb.ca/catalog2} (doi:10.11570/25.0066).} and covers July 2018 to September 2023. It has 5,045 rows and 60 columns. Each row is a \emph{sub-burst}, one component of a burst. The 5,045 sub-bursts form 4,539 bursts from 3,641 sources. \Cref{tab:flow} shows how we reach the modeling table:
 
 \begin{itemize}
 \item \textbf{Quality flags.} We drop events marked as excluded and those found by citizen scientists, as the catalog recommends, and far side-lobe detections, whose position and spectrum are unreliable.
@@ -412,7 +413,7 @@ FRB 20230407E & 49 & time profile & 73\% & 8.1 \\
 
 \textbf{Status.} The policy is a \emph{hypothesis}. It rests on retrospective data, and no source has been observed because of it. Nothing here proves that the spectrum or the DM cause repetition, or that the policy would find as many repeaters in practice.
 
-\textbf{Consequences of errors.} A false positive costs up to 10 h. A false negative is worse in the long run: the source is not observed, keeps its one-off label and teaches the next model to ignore similar ones. Action 4 exists to break this loop. The data contain no personal information; the fairness question is which kinds of sources, and which parts of the sky, would never be observed.
+\textbf{Consequences of errors.} A false positive costs up to 10 h. A false negative is worse in the long run: the source is not observed, keeps its one-off label and teaches the next model to ignore similar ones. Action 4 exists to break this loop.
 
 \subsection{Limitations}
 
@@ -436,6 +437,10 @@ Code, configuration, seeds, tests, the priority list and the sources of this pap
 
 % TEAM: read this paragraph and change it if it does not describe what you did. It must be true when you submit.
 We used Claude (Anthropic), a generative AI assistant, in every stage of this project. Under our direction it proposed the analysis plan, searched the literature, wrote most of the code, ran the experiments and drafted this text and its figures. We reviewed the decisions, the results and the text, and we are responsible for them.
+
+\section*{Impact Statement}
+
+This work uses public data about radio signals from space and no personal information. Its main risk is an unfair use of shared telescope time: a ranking learned from past detections favors the kinds of sources that one telescope, with its own view of the sky, has already seen repeat, and the others might never be observed. For this reason the policy keeps time for random sources and leaves the final decision to the committee.
 
 \bibliography{references}
 \bibliographystyle{icml2025}

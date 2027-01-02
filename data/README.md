@@ -1,7 +1,7 @@
 # Data
 
 Source: Second CHIME/FRB Catalog (CHIME/FRB Collaboration, 2026), https://www.chime-frb.ca/catalog2
-(paper: https://arxiv.org/abs/2601.09399).
+(paper: The Astrophysical Journal Supplement Series 283, 34, https://doi.org/10.3847/1538-4365/ae3828).
 
 1. Download the machine-readable catalog from the page above.
 2. Save it unchanged as `data/raw/chimefrbcat2.csv`.
